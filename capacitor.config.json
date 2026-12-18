@@ -1,0 +1,10 @@
+{
+  "appId": "com.ehabsaad.studio",
+  "appName": "إيهاب سعد الدين",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": true,
+    "backgroundColor": "#080c1c"
+  }
+}
