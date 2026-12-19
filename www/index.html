@@ -970,6 +970,909 @@ block(c,d.title,{x:W*.045,y:y2+H*.015,w:W*.91,h:h2-H*.03},{w:900,lh:1.38,max:W*.
 },
 d=>'🖤 '+d.strap+'\n'+d.title.replace(/\n/g,' '),{});
 
+// n18: 3-Photo Editorial Split Frame (1 main + 2 stacked + crimson strap + dark headline panel)
+addT('n18','فريم 3 صور (رئيسية + 2 جانبية)','🖼️',[
+  ['pa','الصورة الرئيسية (كبيرة)','cover'],
+  ['pb','الصورة الجانبية 1 (فوق)','cover'],
+  ['pc','الصورة الجانبية 2 (تحت)','cover']
+],[
+  ['side','مكان الصورة الكبيرة','s','left',0,0,[['left','يسار'],['right','يمين']]],
+  ['sens','تمويه الصورة التالتة (للمحتوى الحساس)','s','off',0,0,[['off','عادية'],['blur','تمويه + أيقونة إخفاء']]],
+  ['strap','جملة الشريط العلوي','t','تفاصيل الواقعة'],
+  ['title','العنوان الرئيسي (كل سطر = Enter)','a','اكتب عنوان الخبر هنا\nليظهر بشكل واضح ومتناسق'],
+  ['al','المحاذاة','s','right',0,0,[['right','يمين'],['center','توسيط']]]
+],
+(c,W,H,d,P)=>{
+  // Dark editorial backdrop gradient
+  const bg=c.createLinearGradient(0,0,0,H);
+  bg.addColorStop(0,'#080c1c');
+  bg.addColorStop(1,'#0e1338');
+  c.fillStyle=bg;c.fillRect(0,0,W,H);
+
+  const PAD=W*0.022;
+  const GAP=W*0.018;
+  const TOP=PAD;
+  const PHOTO_H=H*0.66;
+  const LEFT_W=(W-2*PAD-GAP)*0.58;
+  const RIGHT_W=W-2*PAD-GAP-LEFT_W;
+  const SMALL_H=(PHOTO_H-GAP)/2;
+  const rad=W*0.019;
+
+  const isLeft=d.side!=='right';
+  const rMain={x:isLeft?PAD:PAD+RIGHT_W+GAP, y:TOP, w:LEFT_W, h:PHOTO_H};
+  const rTop ={x:isLeft?PAD+LEFT_W+GAP:PAD, y:TOP, w:RIGHT_W, h:SMALL_H};
+  const rBot ={x:isLeft?PAD+LEFT_W+GAP:PAD, y:TOP+SMALL_H+GAP, w:RIGHT_W, h:SMALL_H};
+
+  const clipRR=r=>cc=>{cc.roundRect(r.x,r.y,r.w,r.h,rad)};
+  const strokeRR=r=>{
+    c.save();c.strokeStyle='rgba(255,255,255,0.22)';c.lineWidth=Math.max(1.5,W*0.002);
+    c.beginPath();c.roundRect(r.x,r.y,r.w,r.h,rad);c.stroke();c.restore();
+  };
+
+  slot(c,'pa',rMain,{clip:clipRR(rMain),ph:'الصورة الرئيسية'});
+  strokeRR(rMain);
+
+  slot(c,'pb',rTop,{clip:clipRR(rTop),ph:'صورة 2 (فوق)'});
+  strokeRR(rTop);
+
+  // Third slot with optional sensitivity blur + privacy eye-off icon
+  if(d.sens==='blur' && SD['pc'] && SD['pc'].img){
+    LR['pc']=rBot;
+    c.save();c.beginPath();c.roundRect(rBot.x,rBot.y,rBot.w,rBot.h,rad);c.clip();
+    const i=SD['pc'].img,k=Math.max(rBot.w/i.width,rBot.h/i.height)*(SD['pc'].z||1);
+    const bw=i.width*k,bh=i.height*k;
+    c.filter='blur('+Math.max(22,Math.round(W*0.03))+'px) brightness(0.75)';
+    c.drawImage(i,rBot.x+(rBot.w-bw)/2,rBot.y+(rBot.h-bh)/2,bw,bh);
+    c.filter='none';
+    c.fillStyle='rgba(10,14,32,0.34)';c.fillRect(rBot.x,rBot.y,rBot.w,rBot.h);
+    const cx=rBot.x+rBot.w/2,cy=rBot.y+rBot.h/2,er=Math.min(rBot.w,rBot.h)*0.095;
+    c.fillStyle='rgba(12,15,56,0.82)';c.strokeStyle='rgba(255,255,255,0.88)';c.lineWidth=Math.max(2,W*0.003);
+    c.beginPath();c.arc(cx,cy,er,0,Math.PI*2);c.fill();c.stroke();
+    c.beginPath();c.ellipse(cx,cy,er*0.48,er*0.28,0,0,Math.PI*2);c.stroke();
+    c.beginPath();c.moveTo(cx-er*0.44,cy-er*0.44);c.lineTo(cx+er*0.44,cy+er*0.44);c.stroke();
+    c.restore();
+  }else{
+    slot(c,'pc',rBot,{clip:clipRR(rBot),ph:'صورة 3 (تحت)'});
+  }
+  strokeRR(rBot);
+
+  // Bottom editorial panel (Navy + Crimson strap)
+  const pTop=TOP+PHOTO_H+GAP*0.95;
+  const pBot=H-PAD;
+  const pH=pBot-pTop;
+  const strapH=Math.min(H*0.044,pH*0.22);
+
+  c.save();
+  c.fillStyle=S.c2||'#0c0f38';
+  c.beginPath();c.roundRect(PAD,pTop,W-2*PAD,pH,rad);c.fill();
+  c.strokeStyle='rgba(140,165,255,0.28)';c.lineWidth=Math.max(1.5,W*0.002);c.stroke();
+  // Clip top strap neatly inside panel top corners
+  c.beginPath();c.roundRect(PAD,pTop,W-2*PAD,pH,rad);c.clip();
+  c.fillStyle=S.c1||'#b31419';
+  c.fillRect(PAD,pTop,W-2*PAD,strapH);
+  c.restore();
+
+  // Strap text
+  const st=(d.strap||'').trim();
+  if(st){
+    const sfs=Math.max(14,strapH*0.48);
+    tx(c,st,W/2,pTop+strapH/2,sfs,'#fff','center');
+  }
+
+  // Logo positioned neatly at bottom-left of panel
+  const lh=H*(S.lsz??15)/100*0.58;
+  const lw=lg(c,P,PAD+W*0.025,pTop+strapH+(pH-strapH-lh)/2,lh);
+
+  // Right crimson accent bar inside headline box
+  const barW=Math.max(6,W*0.0085);
+  c.fillStyle=S.c1||'#b31419';
+  c.beginPath();c.roundRect(W-PAD-W*0.022-barW,pTop+strapH+pH*0.14,barW,pH-strapH-pH*0.28,barW/2);c.fill();
+
+  // Headline text (fit cleanly beside logo & bar)
+  const hStr=(d.title||'').trim();
+  if(hStr){
+    const lines=hStr.split(/\n+/).map(x=>x.trim()).filter(Boolean);
+    const txLeft=PAD+W*0.04+(lw?lw+W*0.02:0);
+    const txRight=W-PAD-W*0.045-barW;
+    const txW=Math.max(W*0.3,txRight-txLeft);
+    const boxH=pH-strapH-pH*0.16;
+    const isCtr=d.al==='center';
+    let fs=Math.max(20,Math.round(H*0.048*ts()));
+    while(fs>14){
+      c.font=`900 ${fs}px ${fam()}`;
+      const tooWide=lines.some(ln=>c.measureText(ln).width>txW);
+      if(!tooWide && lines.length*fs*1.38<=boxH)break;
+      fs-=2;
+    }
+    const totH=lines.length*fs*1.35;
+    let yy=pTop+strapH+(pH-strapH-totH)/2+fs*0.65;
+    c.save();c.font=`900 ${fs}px ${fam()}`;c.fillStyle='#fff';
+    c.textBaseline='middle';c.direction='rtl';
+    c.textAlign=isCtr?'center':'right';
+    const ax=isCtr?txLeft+txW/2:txRight;
+    lines.forEach(ln=>{c.fillText(ln,ax,yy);yy+=fs*1.35});
+    c.restore();
+  }
+},
+d=>[d.strap,d.title].filter(Boolean).join('\n'),{});
+
+// n19: Photoshop-style Seamless Multi-Photo Blend (2 or 3 photos with soft Layer Mask)
+addT('n19','دمج فوتوشوب (صورتين أو 3 ناعم)','✨',[
+  ['pa','الصورة الرئيسية (يمين / خلفية)','cover'],
+  ['pb','الصورة المدموجة 2 (يسار)','cover'],
+  ['pc','صورة 3 اختيارية (دمج دائري ناعم)','cover']
+],[
+  ['mode','طريقة الدمج','s','split',0,0,[['split','يمين + يسار ناعم'],['vert','فوق + تحت ناعم'],['diag','دمج مائل ناعم'],['double','تداخل شفاف (Double Exposure)']]],
+  ['soft','نعومة الدمج (Feather)','r',55,15,95],
+  ['mix','قوة ظهور الصورة 2','r',90,30,100],
+  ['grade','توحيد ألوان الصورتين','s','auto',0,0,[['auto','سينمائي موحّد'],['brand','لمسة بلون الصفحة'],['bw','أبيض وأسود درامي'],['none','بدون تعديل']]],
+  ['strap','وسم / شريط فوق العنوان','t','خاص'],
+  ['title','العنوان الرئيسي (كل سطر = Enter)','a','اكتب عنوان الخبر هنا\nبتصميم دمج احترافي'],
+  ['al','المحاذاة','s','center',0,0,[['center','توسيط'],['right','يمين']]]
+],
+(c,W,H,d,P)=>{
+  // Helper: draw a slot image cover-fitted onto an offscreen canvas with user zoom/pan/adjustments
+  const drawOff=(id,w,h)=>{
+    const oc=document.createElement('canvas');oc.width=Math.max(2,Math.round(w));oc.height=Math.max(2,Math.round(h));
+    const ox=oc.getContext('2d');
+    const s=SD[id];
+    if(!s||!s.img)return null;
+    const i=s.img,k=Math.max(oc.width/i.width,oc.height/i.height)*(s.z||1);
+    const dw=i.width*k,dh=i.height*k;
+    const dx=-(dw-oc.width)*Math.min(1,Math.max(0,s.px??.5));
+    const dy=-(dh-oc.height)*Math.min(1,Math.max(0,s.py??.5));
+    const flt=[];
+    if((s.br??100)!=100)flt.push('brightness('+s.br+'%)');
+    if((s.ct??100)!=100)flt.push('contrast('+s.ct+'%)');
+    if((s.sa??100)!=100)flt.push('saturate('+s.sa+'%)');
+    if((s.bl||0)>0)flt.push('blur('+s.bl+'px)');
+    if(d.grade==='bw')flt.push('grayscale(100%) contrast(112%)');
+    else if(d.grade==='auto')flt.push('contrast(106%) saturate(108%)');
+    ox.save();
+    if(flt.length)ox.filter=flt.join(' ');
+    ox.translate(dx+dw/2,dy+dh/2);
+    if(s.rot)ox.rotate(s.rot*Math.PI/180);
+    ox.scale(s.fl?-1:1,s.fv?-1:1);
+    ox.drawImage(i,-dw/2,-dh/2,dw,dh);
+    ox.restore();
+    return oc;
+  };
+
+  // Backdrop
+  const pH=H*0.74;
+  c.fillStyle=S.c2||'#0b0f2a';c.fillRect(0,0,W,H);
+
+  // Register interactive drag/zoom zones
+  const md=d.mode||'split';
+  if(md==='vert'){
+    LR['pa']={x:0,y:0,w:W,h:pH*0.52};
+    LR['pb']={x:0,y:pH*0.48,w:W,h:pH*0.52};
+  }else if(md==='double'){
+    LR['pa']={x:0,y:0,w:W,h:pH};
+    LR['pb']={x:0,y:0,w:W,h:pH};
+  }else{
+    LR['pa']={x:W*0.46,y:0,w:W*0.54,h:pH};
+    LR['pb']={x:0,y:0,w:W*0.54,h:pH};
+  }
+
+  // Layer 1: Main photo (pa)
+  const ocA=drawOff('pa',W,pH);
+  if(ocA){c.drawImage(ocA,0,0,W,pH)}
+  else if(UI){
+    c.fillStyle='#141c44';c.fillRect(0,0,W,pH);
+    c.fillStyle='#ffffff66';c.font=`900 ${W*0.04}px ${fam()}`;c.textAlign='center';c.textBaseline='middle';c.direction='rtl';
+    c.fillText('＋ الصورة الرئيسية',W*0.72,pH*0.45);
+  }
+
+  // Layer 2: Blended photo (pb) using true Photoshop-like alpha layer mask
+  const ocB=drawOff('pb',W,pH);
+  const softFrac=Math.min(0.95,Math.max(0.15,(+d.soft||55)/100));
+  const mixA=Math.min(1,Math.max(0.3,(+d.mix||90)/100));
+  if(ocB){
+    const mx=ocB.getContext('2d');
+    mx.save();
+    mx.globalCompositeOperation='destination-in';
+    if(md==='split'){
+      // Photo 2 sits cleanly on the left and feathers softly into Photo 1 on the right
+      const s0=0.5-softFrac*0.42;
+      const s1=0.5+softFrac*0.42;
+      const g=mx.createLinearGradient(W*Math.max(0,s0),0,W*Math.min(1,s1),0);
+      g.addColorStop(0,'rgba(0,0,0,1)');
+      g.addColorStop(0.5,'rgba(0,0,0,0.68)');
+      g.addColorStop(1,'rgba(0,0,0,0)');
+      mx.fillStyle=g;mx.fillRect(0,0,W,pH);
+    }else if(md==='vert'){
+      // Photo 2 on bottom feathers softly upward into Photo 1
+      const s0=0.5-softFrac*0.4;
+      const s1=0.5+softFrac*0.4;
+      const g=mx.createLinearGradient(0,pH*Math.max(0,s0),0,pH*Math.min(1,s1));
+      g.addColorStop(0,'rgba(0,0,0,0)');
+      g.addColorStop(0.5,'rgba(0,0,0,0.7)');
+      g.addColorStop(1,'rgba(0,0,0,1)');
+      mx.fillStyle=g;mx.fillRect(0,0,W,pH);
+    }else if(md==='diag'){
+      const g=mx.createLinearGradient(W*0.1,0,W*0.9,pH);
+      const mid=0.5,hw=softFrac*0.38;
+      g.addColorStop(Math.max(0,mid-hw),'rgba(0,0,0,1)');
+      g.addColorStop(Math.min(1,mid+hw),'rgba(0,0,0,0)');
+      mx.fillStyle=g;mx.fillRect(0,0,W,pH);
+    }else{
+      // Double-exposure soft radial fade
+      const g=mx.createRadialGradient(W*0.38,pH*0.44,W*0.08,W*0.46,pH*0.46,W*0.72);
+      g.addColorStop(0,'rgba(0,0,0,0.92)');
+      g.addColorStop(0.6,'rgba(0,0,0,0.52)');
+      g.addColorStop(1,'rgba(0,0,0,0)');
+      mx.fillStyle=g;mx.fillRect(0,0,W,pH);
+    }
+    mx.restore();
+    c.save();
+    c.globalAlpha=md==='double'?mixA*0.78:mixA;
+    if(md==='double')c.globalCompositeOperation='screen';
+    c.drawImage(ocB,0,0,W,pH);
+    c.restore();
+  }else if(UI){
+    c.save();c.strokeStyle='#ffffff44';c.setLineDash([10,8]);c.lineWidth=2;
+    c.strokeRect(W*0.03,H*0.04,W*0.44,pH*0.86);c.restore();
+    c.fillStyle='#ffffff66';c.font=`900 ${W*0.036}px ${fam()}`;c.textAlign='center';c.textBaseline='middle';c.direction='rtl';
+    c.fillText('＋ الصورة 2 (للدمج)',W*0.25,pH*0.45);
+  }
+
+  // Layer 3: Optional feathered circular portrait/detail blend (pc)
+  const rC=Math.min(W,pH)*0.21;
+  const cx=W*0.5,cy=pH*0.33;
+  LR['pc']={x:cx-rC,y:cy-rC,w:rC*2,h:rC*2};
+  const ocC=drawOff('pc',rC*2,rC*2);
+  if(ocC){
+    const mx=ocC.getContext('2d');
+    mx.save();mx.globalCompositeOperation='destination-in';
+    const rg=mx.createRadialGradient(rC,rC,rC*0.46,rC,rC,rC);
+    rg.addColorStop(0,'rgba(0,0,0,1)');
+    rg.addColorStop(0.76,'rgba(0,0,0,0.85)');
+    rg.addColorStop(1,'rgba(0,0,0,0)');
+    mx.fillStyle=rg;mx.fillRect(0,0,rC*2,rC*2);mx.restore();
+    c.save();
+    c.shadowColor='rgba(0,0,0,0.55)';c.shadowBlur=rC*0.35;
+    c.drawImage(ocC,cx-rC,cy-rC,rC*2,rC*2);
+    c.restore();
+  }
+
+  // Cinematic Color Unifier Overlay so all blended photos feel like one scene
+  if(d.grade==='auto'){
+    const cg=c.createLinearGradient(0,0,W,pH);
+    cg.addColorStop(0,'rgba(12,18,52,0.16)');
+    cg.addColorStop(0.5,'rgba(179,20,25,0.08)');
+    cg.addColorStop(1,'rgba(8,14,40,0.22)');
+    c.fillStyle=cg;c.fillRect(0,0,W,pH);
+  }else if(d.grade==='brand'){
+    c.save();c.globalAlpha=0.14;c.fillStyle=S.c1||'#b31419';c.fillRect(0,0,W,pH);c.restore();
+  }
+
+  // Soft edge vignette + seamless fade down into the headline zone
+  const vg=c.createRadialGradient(W/2,pH*0.42,W*0.25,W/2,pH*0.45,Math.max(W,pH)*0.72);
+  vg.addColorStop(0,'rgba(0,0,0,0)');
+  vg.addColorStop(1,'rgba(6,8,24,0.48)');
+  c.fillStyle=vg;c.fillRect(0,0,W,pH);
+
+  const fg=c.createLinearGradient(0,pH*0.52,0,pH+H*0.03);
+  fg.addColorStop(0,'rgba(11,15,42,0)');
+  fg.addColorStop(0.62,'rgba(11,15,42,0.78)');
+  fg.addColorStop(1,S.c2||'#0b0f2a');
+  c.fillStyle=fg;c.fillRect(0,pH*0.52,W,pH*0.52);
+
+  // Subtle decorative divider glow at bottom of blend
+  const gl=c.createLinearGradient(W*0.1,0,W*0.9,0);
+  gl.addColorStop(0,'rgba(179,20,25,0)');
+  gl.addColorStop(0.5,S.c1||'#b31419');
+  gl.addColorStop(1,'rgba(179,20,25,0)');
+  c.fillStyle=gl;c.fillRect(W*0.1,pH*0.99,W*0.8,Math.max(3,H*0.004));
+
+  // Page Logo (top-right corner with strong drop shadow)
+  const lh=H*(S.lsz??15)/100*0.66;
+  const Pimg=P.img;
+  const lw=(Pimg&&Pimg.width)?lh*Pimg.width/Pimg.height:0;
+  lg(c,P,W-W*0.04-(lw||lh),H*0.032,lh);
+
+  // Strap / Kicker Pill centered just above headline
+  const isCtr=d.al!=='right';
+  const st=(d.strap||'').trim();
+  const baseY=H*0.725;
+  if(st){
+    const sH=H*0.042,sfs=Math.max(15,sH*0.54);
+    c.font=`900 ${sfs}px ${fam()}`;
+    const sw=c.measureText(st).width+sH*1.1;
+    const sx=isCtr?(W-sw)/2:W-W*0.055-sw;
+    rr(c,sx,baseY-sH/2,sw,sH,sH*0.24,S.c1||'#b31419');
+    tx(c,st,sx+sw/2,baseY,sfs,'#fff','center');
+  }
+
+  // Headline text (bold, shadowed, auto-fit)
+  const hStr=(d.title||'').trim();
+  if(hStr){
+    const lines=hStr.split(/\n+/).map(x=>x.trim()).filter(Boolean);
+    const boxW=W*0.89;
+    const boxTop=baseY+(st?H*0.045:H*0.01);
+    const boxH=H-boxTop-H*0.04;
+    let fs=Math.max(24,Math.round(H*0.056*ts()));
+    while(fs>16){
+      c.font=`900 ${fs}px ${fam()}`;
+      const tooWide=lines.some(ln=>c.measureText(ln).width>boxW);
+      if(!tooWide && lines.length*fs*1.36<=boxH)break;
+      fs-=2;
+    }
+    const totH=lines.length*fs*1.34;
+    let yy=boxTop+(boxH-totH)/2+fs*0.62;
+    c.save();c.font=`900 ${fs}px ${fam()}`;c.fillStyle='#fff';
+    c.shadowColor='rgba(0,0,0,0.65)';c.shadowBlur=fs*0.22;c.shadowOffsetY=fs*0.06;
+    c.textBaseline='middle';c.direction='rtl';
+    c.textAlign=isCtr?'center':'right';
+    const ax=isCtr?W/2:W-W*0.055;
+    lines.forEach(ln=>{c.fillText(ln,ax,yy);yy+=fs*1.34});
+    c.restore();
+  }
+},
+d=>[d.strap,d.title].filter(Boolean).join('\n'),{});
+
+// n20: Clean Newsroom Diagonal 2-Photo Split (flat, crisp, human-designed)
+addT('n20','خبر صورتين بفاصل مائل حاد','📰',[
+  ['pa','الصورة الأولى (يمين)','cover'],
+  ['pb','الصورة الثانية (يسار)','cover']
+],[
+  ['kicker','وسم الخبر','t','تفاصيل'],
+  ['title','العنوان الرئيسي (كل سطر = Enter)','a','اكتب عنوان الخبر هنا\nبطريقة واضحة ومباشرة'],
+  ['sub','سطر تفصيلي اختياري','t',''],
+  ['al','المحاذاة','s','right',0,0,[['right','يمين'],['center','توسيط']]]
+],
+(c,W,H,d,P)=>{
+  const pH=H*0.66;
+  const sl=W*0.07; // crisp diagonal slant
+  c.fillStyle=S.c2||'#0c0f38';c.fillRect(0,0,W,H);
+
+  // Right photo polygon
+  slot(c,'pa',{x:W*0.44,y:0,w:W*0.56,h:pH},{clip:cc=>{
+    cc.moveTo(W*0.5+sl,0);cc.lineTo(W,0);cc.lineTo(W,pH);cc.lineTo(W*0.5-sl,pH);cc.closePath();
+  },ph:'صورة 1'});
+
+  // Left photo polygon
+  slot(c,'pb',{x:0,y:0,w:W*0.56,h:pH},{clip:cc=>{
+    cc.moveTo(0,0);cc.lineTo(W*0.5+sl,0);cc.lineTo(W*0.5-sl,pH);cc.lineTo(0,pH);cc.closePath();
+  },ph:'صورة 2'});
+
+  // Crisp flat vector divider (white + brand red — zero glow)
+  c.save();
+  c.strokeStyle='#fff';c.lineWidth=Math.max(5,W*0.008);
+  c.beginPath();c.moveTo(W*0.5+sl,0);c.lineTo(W*0.5-sl,pH);c.stroke();
+  c.strokeStyle=S.c1||'#b31419';c.lineWidth=Math.max(2,W*0.003);
+  c.beginPath();c.moveTo(W*0.5+sl,0);c.lineTo(W*0.5-sl,pH);c.stroke();
+  c.restore();
+
+  // Solid bottom divider stripe
+  c.fillStyle=S.c1||'#b31419';c.fillRect(0,pH,W,H*0.008);
+
+  // Logo top-right
+  const lh=H*(S.lsz??15)/100*0.6;
+  const lw=(P.img&&P.img.width)?lh*P.img.width/P.img.height:0;
+  lg(c,P,W-W*0.04-(lw||lh),H*0.03,lh);
+
+  const isCtr=d.al==='center';
+  const k=(d.kicker||'').trim();
+  const baseY=pH+H*0.042;
+  if(k){
+    const kh=H*0.042,kfs=Math.max(15,kh*0.52);
+    c.font=`900 ${kfs}px ${fam()}`;
+    const kw=c.measureText(k).width+kh*1.0;
+    const kx=isCtr?(W-kw)/2:W-W*0.05-kw;
+    c.fillStyle=S.c1||'#b31419';c.fillRect(kx,baseY-kh/2,kw,kh);
+    tx(c,k,kx+kw/2,baseY,kfs,'#fff','center');
+  }
+
+  const lines=(d.title||'').trim().split(/\n+/).map(x=>x.trim()).filter(Boolean);
+  const boxTop=baseY+(k?H*0.038:H*0.01);
+  const subTxt=(d.sub||'').trim();
+  const boxBot=H-(subTxt?H*0.075:H*0.038);
+  const boxH=Math.max(H*0.1,boxBot-boxTop);
+  const boxW=W*0.9;
+  if(lines.length){
+    let fs=Math.max(22,Math.round(H*0.052*ts()));
+    while(fs>15){
+      c.font=`900 ${fs}px ${fam()}`;
+      if(!lines.some(ln=>c.measureText(ln).width>boxW)&&lines.length*fs*1.36<=boxH)break;
+      fs-=2;
+    }
+    let yy=boxTop+(boxH-lines.length*fs*1.34)/2+fs*0.62;
+    c.save();c.font=`900 ${fs}px ${fam()}`;c.fillStyle='#fff';
+    c.textBaseline='middle';c.direction='rtl';c.textAlign=isCtr?'center':'right';
+    const ax=isCtr?W/2:W-W*0.05;
+    lines.forEach(ln=>{c.fillText(ln,ax,yy);yy+=fs*1.34});
+    c.restore();
+  }
+  if(subTxt){
+    tx(c,subTxt,isCtr?W/2:W-W*0.05,H-H*0.044,Math.max(14,H*0.024),'#cfd8f8',isCtr?'center':'right');
+  }
+},
+d=>[d.kicker,d.title,d.sub].filter(Boolean).join('\n'),{});
+
+// n21: Before / After or VS Clean Flat Comparison
+addT('n21','مقارنة (قبل / بعد أو VS)','⚖️',[
+  ['pa','الصورة الأولى (يمين)','cover'],
+  ['pb','الصورة الثانية (يسار)','cover']
+],[
+  ['lblR','تسمية اليمين','t','قبل'],
+  ['lblL','تسمية اليسار','t','بعد'],
+  ['mid','كلمة الدايرة في النص','t','VS'],
+  ['title','العنوان الرئيسي (كل سطر = Enter)','a','فرق واضح بعد انتهاء\nأعمال التطوير الجديدة']
+],
+(c,W,H,d,P)=>{
+  const pH=H*0.72;
+  c.fillStyle=S.c2||'#0c0f38';c.fillRect(0,0,W,H);
+
+  // Two clean side-by-side panels
+  slot(c,'pa',{x:W/2,y:0,w:W/2,h:pH},{ph:d.lblR||'يمين'});
+  slot(c,'pb',{x:0,y:0,w:W/2,h:pH},{ph:d.lblL||'يسار'});
+
+  // Top labels (flat crisp broadcast tags)
+  const tagH=H*0.042,tfs=Math.max(15,tagH*0.52);
+  if((d.lblR||'').trim()){
+    c.font=`900 ${tfs}px ${fam()}`;const tw=c.measureText(d.lblR).width+tagH*0.9;
+    c.fillStyle='#111';c.fillRect(W-W*0.03-tw,H*0.028,tw,tagH);
+    tx(c,d.lblR,W-W*0.03-tw/2,H*0.028+tagH/2,tfs,'#fff','center');
+  }
+  if((d.lblL||'').trim()){
+    c.font=`900 ${tfs}px ${fam()}`;const tw=c.measureText(d.lblL).width+tagH*0.9;
+    c.fillStyle=S.c1||'#b31419';c.fillRect(W*0.03,H*0.028,tw,tagH);
+    tx(c,d.lblL,W*0.03+tw/2,H*0.028+tagH/2,tfs,'#fff','center');
+  }
+
+  // Clean vertical white divider + flat center circle badge
+  c.fillStyle='#fff';c.fillRect(W/2-Math.max(2,W*0.004),0,Math.max(4,W*0.008),pH);
+  const midTxt=(d.mid||'').trim();
+  if(midTxt){
+    const rr0=W*0.058;
+    c.save();c.fillStyle=S.c1||'#b31419';c.strokeStyle='#fff';c.lineWidth=Math.max(4,W*0.006);
+    c.beginPath();c.arc(W/2,pH*0.5,rr0,0,Math.PI*2);c.fill();c.stroke();c.restore();
+    tx(c,midTxt,W/2,pH*0.5,Math.max(16,rr0*0.62),'#fff','center');
+  }
+
+  // Crisp bottom bar
+  c.fillStyle=S.c1||'#b31419';c.fillRect(0,pH,W,H*0.009);
+  const lh=H*(S.lsz??15)/100*0.52;
+  lg(c,P,W*0.035,pH+(H-pH-lh)/2,lh);
+
+  const lines=(d.title||'').trim().split(/\n+/).map(x=>x.trim()).filter(Boolean);
+  const lw=(P.img&&P.img.width)?lh*P.img.width/P.img.height:0;
+  const txL=W*0.05+(lw?lw+W*0.025:0),txR=W-W*0.045,txW=Math.max(W*0.4,txR-txL);
+  const boxH=H-pH-H*0.04;
+  if(lines.length){
+    let fs=Math.max(20,Math.round(H*0.046*ts()));
+    while(fs>14){
+      c.font=`900 ${fs}px ${fam()}`;
+      if(!lines.some(ln=>c.measureText(ln).width>txW)&&lines.length*fs*1.36<=boxH)break;
+      fs-=2;
+    }
+    let yy=pH+H*0.015+(H-pH-lines.length*fs*1.34)/2+fs*0.58;
+    c.save();c.font=`900 ${fs}px ${fam()}`;c.fillStyle='#fff';c.textBaseline='middle';c.direction='rtl';c.textAlign='right';
+    lines.forEach(ln=>{c.fillText(ln,txR,yy);yy+=fs*1.34});c.restore();
+  }
+},
+d=>[d.lblR,d.lblL,d.title].filter(Boolean).join('\n'),{});
+
+// n22: 3-Photo Field Collage with Matte Masking Tape (authentic graphic designer style)
+addT('n22','كولاج 3 صور ميداني بشريط لاصق','📌',[
+  ['pa','الخلفية الرئيسية','cover'],
+  ['pb','صورة مايلة 1 (فوق)','cover'],
+  ['pc','صورة مايلة 2 (تحت)','cover']
+],[
+  ['kicker','وسم الخبر','t','متابعة ميدانية'],
+  ['title','العنوان الرئيسي (كل سطر = Enter)','a','تفاصيل التغطية الميدانية\nبالصور من موقع الحدث']
+],
+(c,W,H,d,P)=>{
+  c.fillStyle=S.c2||'#0c0f38';c.fillRect(0,0,W,H);
+  const pH=H*0.72;
+  slot(c,'pa',{x:0,y:0,w:W,h:pH},{ph:'الخلفية الرئيسية'});
+  // Subtle dark tint for foreground card readability
+  c.fillStyle='rgba(8,12,28,0.42)';c.fillRect(0,0,W,pH);
+
+  // Helper: tilted white-framed photo card with flat masking tape
+  const drawCard=(id,cx,cy,cw,ch,angDeg,tapeCol)=>{
+    const ang=angDeg*Math.PI/180,bd=Math.max(7,W*0.011);
+    c.save();c.translate(cx,cy);c.rotate(ang);
+    c.shadowColor='rgba(0,0,0,0.52)';c.shadowBlur=W*0.03;c.shadowOffsetY=W*0.012;
+    c.fillStyle='#f8f9fc';c.fillRect(-cw/2-bd,-ch/2-bd,cw+2*bd,ch+2*bd);
+    c.shadowColor='transparent';
+    slot(c,id,{x:-cw/2,y:-ch/2,w:cw,h:ch},{ph:'صورة'});
+    // Matte red masking tape on top-left corner
+    c.save();c.translate(-cw*0.32,-ch/2-bd*0.5);c.rotate(-0.45);
+    c.globalAlpha=0.88;c.fillStyle=tapeCol;c.fillRect(-cw*0.16,-bd*1.1,cw*0.32,bd*2.1);
+    c.restore();
+    c.restore();
+  };
+  drawCard('pb',W*0.26,pH*0.30,W*0.36,pH*0.31,-4.5,S.c1||'#b31419');
+  drawCard('pc',W*0.31,pH*0.66,W*0.38,pH*0.31,3.5,S.c1||'#b31419');
+
+  // Logo top-right
+  const lh=H*(S.lsz??15)/100*0.6;
+  const lw=(P.img&&P.img.width)?lh*P.img.width/P.img.height:0;
+  lg(c,P,W-W*0.04-(lw||lh),H*0.03,lh);
+
+  // Clean bottom ribbon + headline panel
+  c.fillStyle=S.c2||'#0c0f38';c.fillRect(0,pH,W,H-pH);
+  c.fillStyle=S.c1||'#b31419';c.fillRect(0,pH,W,H*0.008);
+  const k=(d.kicker||'').trim();
+  if(k){
+    const kh=H*0.042,kfs=Math.max(15,kh*0.52);
+    c.font=`900 ${kfs}px ${fam()}`;const kw=c.measureText(k).width+kh*1.0;
+    c.fillStyle=S.c1||'#b31419';c.fillRect(W-W*0.04-kw,pH-kh*0.52,kw,kh);
+    tx(c,k,W-W*0.04-kw/2,pH-kh*0.02,kfs,'#fff','center');
+  }
+
+  const lines=(d.title||'').trim().split(/\n+/).map(x=>x.trim()).filter(Boolean);
+  const boxTop=pH+H*0.035,boxH=H-boxTop-H*0.03,boxW=W*0.9;
+  if(lines.length){
+    let fs=Math.max(22,Math.round(H*0.052*ts()));
+    while(fs>15){
+      c.font=`900 ${fs}px ${fam()}`;
+      if(!lines.some(ln=>c.measureText(ln).width>boxW)&&lines.length*fs*1.36<=boxH)break;
+      fs-=2;
+    }
+    let yy=boxTop+(boxH-lines.length*fs*1.34)/2+fs*0.62;
+    c.save();c.font=`900 ${fs}px ${fam()}`;c.fillStyle='#fff';c.textBaseline='middle';c.direction='rtl';c.textAlign='right';
+    lines.forEach(ln=>{c.fillText(ln,W-W*0.05,yy);yy+=fs*1.34});c.restore();
+  }
+},
+d=>[d.kicker,d.title].filter(Boolean).join('\n'),{});
+
+// n23: Clean Human-Designed Statement / Quote Card (Editorial TV News Style)
+addT('n23','تصريح / اقتباس شخصية رسمي','”',[
+  ['pa','صورة الشخصية (يسار)','cover']
+],[
+  ['quote','نص التصريح (كل سطر = Enter)','a','نعمل على تنفيذ خطة عاجلة\nلتحسين الخدمات في كل القرى\nخلال الفترة المقبلة'],
+  ['name','اسم المتحدث','t','اسم المسؤول / الشخصية'],
+  ['role','المنصب أو الصفة','t','تصريحات خاصة']
+],
+(c,W,H,d,P)=>{
+  c.fillStyle=S.c2||'#0c0f38';c.fillRect(0,0,W,H);
+
+  // Clean portrait on left fading smoothly into solid navy (no AI glow)
+  const pW=W*0.54;
+  const oc=document.createElement('canvas');oc.width=Math.round(pW);oc.height=Math.round(H);
+  const ox=oc.getContext('2d');const s=SD['pa'];
+  LR['pa']={x:0,y:0,w:pW,h:H};
+  if(s&&s.img){
+    const i=s.img,k=Math.max(oc.width/i.width,oc.height/i.height)*(s.z||1);
+    const dw=i.width*k,dh=i.height*k;
+    const dx=-(dw-oc.width)*Math.min(1,Math.max(0,s.px??.5));
+    const dy=-(dh-oc.height)*Math.min(1,Math.max(0,s.py??.3));
+    ox.drawImage(i,dx,dy,dw,dh);
+    ox.globalCompositeOperation='destination-in';
+    const g=ox.createLinearGradient(0,0,oc.width,0);
+    g.addColorStop(0,'rgba(0,0,0,1)');
+    g.addColorStop(0.65,'rgba(0,0,0,0.88)');
+    g.addColorStop(1,'rgba(0,0,0,0)');
+    ox.fillStyle=g;ox.fillRect(0,0,oc.width,oc.height);
+    c.drawImage(oc,0,0,pW,H);
+  }else if(UI){
+    c.fillStyle='#161e4a';c.fillRect(0,0,W*0.42,H);
+    c.fillStyle='#ffffff66';c.font=`900 ${W*0.036}px ${fam()}`;c.textAlign='center';c.textBaseline='middle';c.direction='rtl';
+    c.fillText('＋ صورة الشخصية',W*0.21,H*0.45);
+  }
+
+  // Subtle bottom fade over portrait
+  const bg=c.createLinearGradient(0,H*0.72,0,H);
+  bg.addColorStop(0,'rgba(12,15,56,0)');bg.addColorStop(1,S.c2||'#0c0f38');
+  c.fillStyle=bg;c.fillRect(0,H*0.72,W,H*0.28);
+
+  // Crisp flat quotation mark + thin red vertical bar
+  c.save();c.fillStyle=S.c1||'#b31419';
+  c.font=`900 ${H*0.18}px Georgia,serif`;c.textAlign='right';c.textBaseline='top';
+  c.fillText('”',W-W*0.045,H*0.09);
+  c.fillRect(W-W*0.052,H*0.28,Math.max(5,W*0.007),H*0.36);
+  c.restore();
+
+  // Logo bottom-left
+  const lh=H*(S.lsz??15)/100*0.56;
+  lg(c,P,W*0.04,H-lh-H*0.035,lh);
+
+  // Quote text on right half
+  const qLines=(d.quote||'').trim().split(/\n+/).map(x=>x.trim()).filter(Boolean);
+  const txR=W-W*0.075,txW=W*0.56;
+  const qTop=H*0.28,qH=H*0.4;
+  if(qLines.length){
+    let fs=Math.max(22,Math.round(H*0.046*ts()));
+    while(fs>15){
+      c.font=`900 ${fs}px ${fam()}`;
+      if(!qLines.some(ln=>c.measureText(ln).width>txW)&&qLines.length*fs*1.42<=qH)break;
+      fs-=2;
+    }
+    let yy=qTop+(qH-qLines.length*fs*1.4)/2+fs*0.62;
+    c.save();c.font=`900 ${fs}px ${fam()}`;c.fillStyle='#fff';c.textBaseline='middle';c.direction='rtl';c.textAlign='right';
+    qLines.forEach(ln=>{c.fillText(ln,txR,yy);yy+=fs*1.4});c.restore();
+  }
+
+  // Speaker Name + Role
+  if((d.name||'').trim()){
+    tx(c,d.name,W-W*0.05,H*0.77,Math.max(20,H*0.032),'#fff','right');
+  }
+  if((d.role||'').trim()){
+    c.fillStyle=S.c1||'#b31419';c.fillRect(W-W*0.05-W*0.18,H*0.805,W*0.18,Math.max(3,H*0.004));
+    tx(c,d.role,W-W*0.05,H*0.84,Math.max(15,H*0.023),'#c7d2f0','right');
+  }
+},
+d=>[d.quote,d.name,d.role].filter(Boolean).join('\n'),{});
+
+// n24: Clean 3-Point News Summary Card (Flat Infographic)
+addT('n24','ملخص خبر 3 نقاط (إنفو سريع)','📋',[
+  ['pa','الصورة العلوية','cover']
+],[
+  ['kicker','وسم الخبر','t','أهم التفاصيل'],
+  ['p1','النقطة 1','t','تشكيل لجنة فنية عاجلة للمتابعة'],
+  ['p2','النقطة 2','t','إزالة الإشغالات وتأمين المنطقة بالكامل'],
+  ['p3','النقطة 3','t','إعلان التقرير النهائي خلال 48 ساعة']
+],
+(c,W,H,d,P)=>{
+  c.fillStyle=S.c2||'#0c0f38';c.fillRect(0,0,W,H);
+  const PAD=W*0.04,pH=H*0.41,rad=W*0.022;
+
+  slot(c,'pa',{x:PAD,y:PAD,w:W-2*PAD,h:pH},{clip:cc=>{cc.roundRect(PAD,PAD,W-2*PAD,pH,rad)},ph:'الصورة الرئيسية'});
+  c.save();c.strokeStyle='rgba(255,255,255,0.18)';c.lineWidth=2;
+  c.beginPath();c.roundRect(PAD,PAD,W-2*PAD,pH,rad);c.stroke();c.restore();
+
+  // Logo top-left of photo
+  const lh=H*(S.lsz??15)/100*0.5;
+  lg(c,P,PAD+W*0.025,PAD+W*0.025,lh);
+
+  // Kicker tab right bottom corner of photo
+  const k=(d.kicker||'').trim();
+  if(k){
+    const kh=H*0.046,kfs=Math.max(15,kh*0.48);
+    c.font=`900 ${kfs}px ${fam()}`;const kw=c.measureText(k).width+kh*1.0;
+    rr(c,W-PAD-kw-W*0.02,PAD+pH-kh/2,kw,kh,kh*0.2,S.c1||'#b31419');
+    tx(c,k,W-PAD-kw/2-W*0.02,PAD+pH,kfs,'#fff','center');
+  }
+
+  // Three clean flat horizontal rows with crisp numbered squares
+  const items=[d.p1,d.p2,d.p3].map(x=>(x||'').trim());
+  const topY=PAD+pH+H*0.055;
+  const gap=H*0.022;
+  const rowH=(H-topY-PAD-gap*2)/3;
+  items.forEach((txt,idx)=>{
+    const ry=topY+idx*(rowH+gap);
+    rr(c,PAD,ry,W-2*PAD,rowH,W*0.018,'rgba(255,255,255,0.065)');
+    // Right colored accent edge
+    c.fillStyle=S.c1||'#b31419';
+    c.beginPath();c.roundRect(W-PAD-W*0.012,ry,W*0.012,rowH,W*0.008);c.fill();
+    // Crisp flat number square
+    const bsz=Math.min(rowH*0.56,W*0.1);
+    const bx=W-PAD-W*0.035-bsz;
+    rr(c,bx,ry+(rowH-bsz)/2,bsz,bsz,W*0.015,S.c1||'#b31419');
+    tx(c,String(idx+1),bx+bsz/2,ry+rowH/2,Math.max(18,bsz*0.58),'#fff','center');
+    // Text fit cleanly
+    if(txt){
+      const txR=bx-W*0.03,txW=Math.max(W*0.4,txR-PAD-W*0.03);
+      let fs=Math.max(18,Math.round(rowH*0.26*ts()));
+      while(fs>14){
+        c.font=`900 ${fs}px ${fam()}`;
+        if(wrap(c,txt,txW).length*fs*1.32<=rowH*0.78)break;
+        fs-=2;
+      }
+      const ls=wrap(c,txt,txW);
+      let yy=ry+(rowH-ls.length*fs*1.3)/2+fs*0.6;
+      c.save();c.font=`900 ${fs}px ${fam()}`;c.fillStyle='#fff';c.textBaseline='middle';c.direction='rtl';c.textAlign='right';
+      ls.forEach(ln=>{c.fillText(ln,txR,yy);yy+=fs*1.3});c.restore();
+    }
+  });
+},
+d=>[d.kicker,d.p1,d.p2,d.p3].filter(Boolean).join('\n'),{});
+
+// n25: Modern Torn Newspaper Front-Page Card (Flat Editorial Print Feel)
+addT('n25','ورقة جريدة عصرية (ممزق + كريمي)','🗞️',[
+  ['pa','صورة الخبر','cover']
+],[
+  ['kicker','تاريخ أو تصنيف','t','تقرير خاص'],
+  ['mark','جملة مميزة على الفرشاة الحمراء','t','كواليس القرار الجديد'],
+  ['title','العنوان الرئيسي','a','كل ما تريد معرفته عن\nالتعديلات المعلنة اليوم']
+],
+(c,W,H,d,P)=>{
+  // Warm editorial cream newsprint base
+  c.fillStyle='#f6f2e8';c.fillRect(0,0,W,H);
+  const pH=H*0.56;
+  slot(c,'pa',{x:0,y:0,w:W,h:pH+H*0.04},{ph:'صورة الخبر'});
+
+  // Crisp realistic vector torn-paper edge mask
+  const tear=(yOff,fillCol)=>{
+    c.save();c.fillStyle=fillCol;c.beginPath();c.moveTo(0,H);c.lineTo(0,pH+yOff);
+    const segs=28;
+    for(let i=1;i<=segs;i++){
+      const x=(W/segs)*i;
+      const jag=((i*37+13)%19-9)*H*0.0022;
+      c.lineTo(x,pH+yOff+jag);
+    }
+    c.lineTo(W,H);c.closePath();c.fill();c.restore();
+  };
+  tear(-H*0.008,'#ffffff');
+  tear(H*0.006,'#f6f2e8');
+
+  // Subtle horizontal newsprint hairlines
+  c.fillStyle='#d8d0c0';c.fillRect(W*0.05,H-H*0.035,W*0.9,2);
+
+  // Corner navy ribbon tag
+  const k=(d.kicker||'').trim();
+  if(k){
+    const kh=H*0.042,kfs=Math.max(14,kh*0.5);
+    c.font=`900 ${kfs}px ${fam()}`;const kw=c.measureText(k).width+kh*1.0;
+    c.fillStyle=S.c2||'#0c0f38';c.fillRect(W-W*0.04-kw,H*0.03,kw,kh);
+    tx(c,k,W-W*0.04-kw/2,H*0.03+kh/2,kfs,'#fff','center');
+  }
+
+  // Logo bottom-left on cream paper
+  const lh=H*(S.lsz??15)/100*0.48;
+  lg(c,P,W*0.05,H-lh-H*0.048,lh);
+
+  // Flat crimson brush highlight bar for featured phrase
+  const mTxt=(d.mark||'').trim();
+  let curY=pH+H*0.08;
+  if(mTxt){
+    const mH=H*0.062,mfs=Math.max(18,mH*0.52);
+    c.font=`900 ${mfs}px ${fam()}`;const mw=Math.min(W*0.88,c.measureText(mTxt).width+mH*1.1);
+    c.save();c.fillStyle=S.c1||'#b31419';
+    c.beginPath();c.moveTo(W-W*0.05-mw,curY-mH*0.46);c.lineTo(W-W*0.05+W*0.01,curY-mH*0.5);
+    c.lineTo(W-W*0.05,curY+mH*0.48);c.lineTo(W-W*0.05-mw-W*0.012,curY+mH*0.46);c.closePath();c.fill();c.restore();
+    tx(c,mTxt,W-W*0.05-mw/2,curY,mfs,'#fff','center');
+    curY+=H*0.075;
+  }
+
+  // Dark bold headline
+  const lines=(d.title||'').trim().split(/\n+/).map(x=>x.trim()).filter(Boolean);
+  const boxH=H-curY-H*0.12,boxW=W*0.9;
+  if(lines.length){
+    let fs=Math.max(24,Math.round(H*0.055*ts()));
+    while(fs>16){
+      c.font=`900 ${fs}px ${fam()}`;
+      if(!lines.some(ln=>c.measureText(ln).width>boxW)&&lines.length*fs*1.36<=boxH)break;
+      fs-=2;
+    }
+    let yy=curY+fs*0.55;
+    c.save();c.font=`900 ${fs}px ${fam()}`;c.fillStyle=S.c2||'#0c0f38';
+    c.textBaseline='middle';c.direction='rtl';c.textAlign='right';
+    lines.forEach(ln=>{c.fillText(ln,W-W*0.05,yy);yy+=fs*1.36});c.restore();
+  }
+},
+d=>[d.kicker,d.mark,d.title].filter(Boolean).join('\n'),{});
+
+// n26: Clean 4-Photo Bento Coverage Grid (Flat Magazine Layout)
+addT('n26','تغطية 4 صور (شبكة Bento)','🧩',[
+  ['pa','صورة 1 (كبيرة فوق يسار)','cover'],
+  ['pb','صورة 2 (طولية يمين)','cover'],
+  ['pc','صورة 3 (أسفل وسط)','cover'],
+  ['pd','صورة 4 (أسفل يسار)','cover']
+],[
+  ['kicker','وسم التغطية','t','صور خاصة'],
+  ['title','العنوان الرئيسي','a','جولة مصوّرة ترصد أبرز المشاهد اليوم']
+],
+(c,W,H,d,P)=>{
+  c.fillStyle=S.c2||'#0c0f38';c.fillRect(0,0,W,H);
+  const PAD=W*0.025,GAP=W*0.018,rad=W*0.016;
+  const gH=H*0.74,top=PAD;
+  const rightW=(W-2*PAD-GAP)*0.34;
+  const leftW=(W-2*PAD-GAP)-rightW;
+  const leftTopH=gH*0.56-GAP/2;
+  const leftBotH=gH-leftTopH-GAP;
+  const halfLW=(leftW-GAP)/2;
+
+  const r1={x:PAD,y:top,w:leftW,h:leftTopH};
+  const r2={x:PAD+leftW+GAP,y:top,w:rightW,h:gH};
+  const r3={x:PAD+halfLW+GAP,y:top+leftTopH+GAP,w:halfLW,h:leftBotH};
+  const r4={x:PAD,y:top+leftTopH+GAP,w:halfLW,h:leftBotH};
+
+  [[r1,'pa','صورة 1'],[r2,'pb','صورة 2'],[r3,'pc','صورة 3'],[r4,'pd','صورة 4']].forEach(([r,id,ph])=>{
+    slot(c,id,r,{clip:cc=>{cc.roundRect(r.x,r.y,r.w,r.h,rad)},ph});
+    c.save();c.strokeStyle='rgba(255,255,255,0.22)';c.lineWidth=2;
+    c.beginPath();c.roundRect(r.x,r.y,r.w,r.h,rad);c.stroke();c.restore();
+  });
+
+  // Crisp flat kicker pill top-right
+  const k=(d.kicker||'').trim();
+  if(k){
+    const kh=H*0.04,kfs=Math.max(14,kh*0.52);
+    c.font=`900 ${kfs}px ${fam()}`;const kw=c.measureText(k).width+kh*1.0;
+    rr(c,W-PAD-kw-W*0.015,top+W*0.015,kw,kh,kh*0.2,S.c1||'#b31419');
+    tx(c,k,W-PAD-kw/2-W*0.015,top+W*0.015+kh/2,kfs,'#fff','center');
+  }
+
+  // Bottom bar with logo + headline
+  const bTop=top+gH+GAP;
+  c.fillStyle=S.c1||'#b31419';c.fillRect(PAD,bTop,W-2*PAD,Math.max(4,H*0.005));
+  const lh=H*(S.lsz??15)/100*0.5;
+  const lw=lg(c,P,PAD,bTop+(H-bTop-lh)/2,lh);
+
+  const lines=(d.title||'').trim().split(/\n+/).map(x=>x.trim()).filter(Boolean);
+  const txL=PAD+(lw?lw+W*0.025:0),txR=W-PAD-W*0.01,txW=Math.max(W*0.4,txR-txL);
+  const boxH=H-bTop-H*0.03;
+  if(lines.length){
+    let fs=Math.max(20,Math.round(H*0.044*ts()));
+    while(fs>14){
+      c.font=`900 ${fs}px ${fam()}`;
+      if(!lines.some(ln=>c.measureText(ln).width>txW)&&lines.length*fs*1.36<=boxH)break;
+      fs-=2;
+    }
+    let yy=bTop+(H-bTop-lines.length*fs*1.32)/2+fs*0.56;
+    c.save();c.font=`900 ${fs}px ${fam()}`;c.fillStyle='#fff';c.textBaseline='middle';c.direction='rtl';c.textAlign='right';
+    lines.forEach(ln=>{c.fillText(ln,txR,yy);yy+=fs*1.32});c.restore();
+  }
+},
+d=>[d.kicker,d.title].filter(Boolean).join('\n'),{});
+
+// n27: Clean Editorial Big-Stat / Price Today Card (Human-Designed Infographic)
+addT('n27','الرقم الأهم / سعر اليوم','📊',[
+  ['pa','صورة خلفية اختيارية','cover']
+],[
+  ['kicker','تصنيف الرقم','t','سعر الذهب اليوم'],
+  ['stat','الرقم الضخم','t','4,150'],
+  ['unit','الوحدة أو التوضيح','t','جنيه لعيار 21'],
+  ['title','سطر الخبر أسفل الرقم','a','تحديث جديد في الأسعار بأسواق\nمحافظة كفر الشيخ اليوم'],
+  ['src','المصدر / التاريخ','t','']
+],
+(c,W,H,d,P)=>{
+  c.fillStyle=S.c2||'#0c0f38';c.fillRect(0,0,W,H);
+  // Subtle darkened background photo if supplied
+  if(SD['pa']&&SD['pa'].img){
+    slot(c,'pa',{x:0,y:0,w:W,h:H},{ph:''});
+    c.fillStyle='rgba(10,14,42,0.82)';c.fillRect(0,0,W,H);
+  }else{
+    LR['pa']={x:0,y:0,w:W,h:H};
+  }
+
+  // Crisp flat top & bottom brand bars (pure editorial print style)
+  c.fillStyle=S.c1||'#b31419';c.fillRect(0,0,W,H*0.014);
+  c.fillRect(0,H-H*0.014,W,H*0.014);
+
+  // Subtle corner frame lines
+  c.save();c.strokeStyle='rgba(255,255,255,0.18)';c.lineWidth=2;
+  c.strokeRect(W*0.045,H*0.045,W*0.91,H*0.91);c.restore();
+
+  // Logo top-right
+  const lh=H*(S.lsz??15)/100*0.56;
+  const lw=(P.img&&P.img.width)?lh*P.img.width/P.img.height:0;
+  lg(c,P,W-W*0.075-(lw||lh),H*0.075,lh);
+
+  // Kicker badge top-left
+  const k=(d.kicker||'').trim();
+  if(k){
+    const kh=H*0.044,kfs=Math.max(15,kh*0.52);
+    c.font=`900 ${kfs}px ${fam()}`;const kw=c.measureText(k).width+kh*1.0;
+    c.fillStyle=S.c1||'#b31419';c.fillRect(W*0.075,H*0.078,kw,kh);
+    tx(c,k,W*0.075+kw/2,H*0.078+kh/2,kfs,'#fff','center');
+  }
+
+  // Big clean bold statistic (no AI glow — pure Swiss/newsroom typography!)
+  const st=(d.stat||'').trim();
+  if(st){
+    let sfs=Math.round(H*0.175*ts());
+    while(sfs>40){c.font=`900 ${sfs}px ${fam()}`;if(c.measureText(st).width<=W*0.82)break;sfs-=4}
+    tx(c,st,W/2,H*0.42,sfs,'#fff','center');
+    // Sharp flat crimson underline rule
+    c.fillStyle=S.c1||'#b31419';c.fillRect(W*0.32,H*0.535,W*0.36,Math.max(6,H*0.009));
+  }
+  if((d.unit||'').trim()){
+    tx(c,d.unit,W/2,H*0.59,Math.max(20,H*0.036),'#dbe4ff','center');
+  }
+
+  const lines=(d.title||'').trim().split(/\n+/).map(x=>x.trim()).filter(Boolean);
+  if(lines.length){
+    let fs=Math.max(20,Math.round(H*0.042*ts()));
+    while(fs>14){
+      c.font=`900 ${fs}px ${fam()}`;
+      if(!lines.some(ln=>c.measureText(ln).width>W*0.82)&&lines.length*fs*1.4<=H*0.2)break;
+      fs-=2;
+    }
+    let yy=H*0.69;
+    c.save();c.font=`900 ${fs}px ${fam()}`;c.fillStyle='#fff';c.textBaseline='middle';c.direction='rtl';c.textAlign='center';
+    lines.forEach(ln=>{c.fillText(ln,W/2,yy);yy+=fs*1.4});c.restore();
+  }
+  if((d.src||'').trim()){
+    tx(c,d.src,W/2,H*0.915,Math.max(13,H*0.02),'#9eb0db','center');
+  }
+},
+d=>[d.kicker,d.stat,d.unit,d.title,d.src].filter(Boolean).join('\n'),{});
+
 // c2: Side Cinematic Fade (Subject stays visible on opposite side)
 addT('c2','تدرج جانبي للشخصيات (يمين / يسار)','🎭',[['pa','الصورة الرئيسية','cover']],[
 ['side','جهة النص والتدرج','s','right',0,0,[['right','يمين الصورة'],['left','يسار الصورة']]],
