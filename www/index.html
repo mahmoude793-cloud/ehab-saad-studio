@@ -161,7 +161,7 @@ button.share{background:#b31419;border-color:#ff5b62;font-size:14px;min-height:4
         <span class="c"><input type="color" data-k="c2">الغامق</span>
       </div>
       <button data-t="ucol" style="margin-top:8px;width:100%">🎨 توحيد ألوان وان على كل الصفحات</button>
-      <div class="row" style="margin-top:6px"><button id="wineId" type="button" style="flex:1;background:#400b17;color:#fff;border:1px solid #9e1620;font-weight:700">🍷 هوية نبيتي ملكي (للكل)</button><button id="rstCol" type="button" style="font-weight:700">↺ ألوان الصفحة</button></div>
+      <div class="row" style="margin-top:6px;gap:6px;flex-wrap:wrap"><button id="wineId" type="button" style="flex:1.3;min-width:118px;white-space:nowrap;padding:8px 6px;background:#400b17;color:#fff;border:1px solid #9e1620;font-weight:700;font-size:12px">🍷 هوية نبيتي ملكي</button><button id="rstCol" type="button" style="flex:1;min-width:98px;white-space:nowrap;padding:8px 6px;font-weight:700;font-size:12px">↺ ألوان الصفحة</button></div>
     </fieldset>
     <fieldset><legend>اللوجو والوتر مارك وبصمة فيسبوك</legend>
       <div class="row"><button data-t="lg">إظهار اللوجو</button><button data-t="uniq">🛡️ بصمة فيسبوك</button></div>
@@ -4254,8 +4254,8 @@ const _TORD=['main','n33','n34','n35','n37','n38','n39','n40','n45','c3','c4','n
 function buildT(){const g=$('tg');g.innerHTML='';const _all=Object.values(TS);const _list=[..._TORD.map(id=>TS[id]).filter(Boolean),..._all.filter(T=>!_TORD.includes(T.id))];_list.forEach(T=>{const b=document.createElement('button');b.textContent=T.icon+'  '+T.name;b.style.textAlign='right';b.className=S.t==T.id?'on':'';b.onclick=()=>{S.t=T.id;ensure();buildT();buildF();upd()};g.appendChild(b)})}
 function buildF(){const box=$('flds'),T=TS[S.t],d=S.d[S.t];box.innerHTML='';
 T.f.forEach(([k,l,ty,def,mn,mx,op])=>{const lab=document.createElement('label');lab.textContent=l;box.appendChild(lab);let e;if(ty=='a'){e=document.createElement('textarea');e.style.height='72px'}else if(ty=='s'){e=document.createElement('select');op.forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;e.appendChild(o)})}else{e=document.createElement('input');e.type=ty=='c'?'color':ty=='r'?'range':'text';if(ty=='r'){e.min=mn;e.max=mx}}
-e.value=d[k];e.oninput=()=>{d[k]=ty=='r'?+e.value:e.value;if(ty=='s'&&T.onSel){T.onSel(d,e.value);buildF()}upd()};box.appendChild(e)});
-const sb=$('slb');sb.innerHTML='';T.slots.forEach(([id,l])=>{const b=document.createElement('button');b.textContent=l;b.className=S.sl==id?'on':'';b.onclick=()=>{S.sl=id;buildF();$('zm').value=((SD[id]||{}).z||1)*100;draw()};sb.appendChild(b)});$('slh').style.display=T.slots.length?'':'none'}
+e.value=d[k];const _h=()=>{d[k]=ty=='r'?+e.value:e.value;if(ty=='s'&&T.onSel){T.onSel(d,e.value);buildF()}upd()};e.oninput=_h;if(ty=='s')e.onchange=_h;box.appendChild(e)});
+const sb=$('slb');sb.innerHTML='';T.slots.forEach(([id,l])=>{const b=document.createElement('button');b.textContent=l;b.className=S.sl==id?'on':'';b.onclick=()=>{S.sl=id;if(S.t=='main'){const md=S.d.main;if(id=='p2'&&md.lay=='one'){md.lay='two';}else if(id=='p3'&&md.lay!='three'){md.lay='three';}}else if(T.id=='n13'&&id=='pb'&&d.lay=='one'){d.lay='two';}buildF();$('zm').value=((SD[id]||{}).z||1)*100;upd()};sb.appendChild(b)});$('slh').style.display=T.slots.length?'':'none'}
 function draw(){cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{const[W,H]=FM[S.fmt];if(cv.width!=W||cv.height!=H){cv.width=W;cv.height=H}render(cx,true)})}
 function save(){try{localStorage.kfsMobile=JSON.stringify(S)}catch(e){}}
 function syncImgUI(){
